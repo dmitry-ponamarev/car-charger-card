@@ -1,0 +1,93 @@
+{
+  "number.garazh_car_charger_charging_current": {
+    "entity_id": "number.garazh_car_charger_charging_current",
+    "state": "6.0",
+    "attributes": {
+      "min": 1.0,
+      "max": 255.0,
+      "step": 1.0,
+      "mode": "auto",
+      "unit_of_measurement": "A",
+      "device_class": "current",
+      "friendly_name": "Car Charger Ток зарядки"
+    }
+  },
+  "select.garazh_car_charger_charging_mode": {
+    "entity_id": "select.garazh_car_charger_charging_mode",
+    "state": "charge_now",
+    "attributes": {
+      "options": [
+        "charge_now",
+        "charge_pct",
+        "charge_energy",
+        "charge_schedule"
+      ],
+      "friendly_name": "Car Charger Режим зарядки"
+    }
+  },
+  "sensor.garazh_car_charger_status": {
+    "entity_id": "sensor.garazh_car_charger_status",
+    "state": "charger_wait",
+    "attributes": {
+      "options": [
+        "charger_free",
+        "charger_insert",
+        "charger_free_fault",
+        "charger_wait",
+        "charger_charging",
+        "charger_pause",
+        "charger_end",
+        "charger_fault"
+      ],
+      "device_class": "enum",
+      "friendly_name": "Car Charger Статус"
+    }
+  },
+  "sensor.garazh_car_charger_total_energy": {
+    "entity_id": "sensor.garazh_car_charger_total_energy",
+    "state": "1424.44",
+    "attributes": {
+      "state_class": "total_increasing",
+      "unit_of_measurement": "kWh",
+      "device_class": "energy",
+      "friendly_name": "Car Charger Всего энергия"
+    }
+  },
+  "sensor.garazh_car_charger_session_energy": {
+    "entity_id": "sensor.garazh_car_charger_session_energy",
+    "state": "13.66",
+    "attributes": {
+      "state_class": "total_increasing",
+      "unit_of_measurement": "kWh",
+      "device_class": "energy",
+      "friendly_name": "Car Charger Энергия сеанса"
+    }
+  },
+  "sensor.garazh_car_charger_total_power": {
+    "entity_id": "sensor.garazh_car_charger_total_power",
+    "state": "0.0",
+    "attributes": {
+      "state_class": "measurement",
+      "unit_of_measurement": "kW",
+      "device_class": "power",
+      "friendly_name": "Car Charger Общая мощность"
+    }
+  },
+  "sensor.garazh_car_charger_temperature": {
+    "entity_id": "sensor.garazh_car_charger_temperature",
+    "state": "3.0",
+    "attributes": {
+      "state_class": "measurement",
+      "unit_of_measurement": "°C",
+      "device_class": "temperature",
+      "friendly_name": "Car Charger Температура"
+    }
+  },
+  "switch.3_5kw_ev_charger_switch": {
+    "entity_id": "switch.3_5kw_ev_charger_switch",
+    "state": "off",
+    "attributes": {
+      "friendly_name": "Car Charger Выключатель"
+    }
+  }
+}

@@ -1,0 +1,7 @@
+# Компактный вариант для главного экрана телефона
+type: custom:car-charger-card
+title: Зарядник
+area: Гараж
+compact: true
+confirm_power_toggle: true
+show_diagnostics_button: false

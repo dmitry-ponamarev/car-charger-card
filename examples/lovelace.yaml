@@ -1,0 +1,13 @@
+# Полная карточка (замена плитки «Зарядник» на дашбордах Mobile / Desktop)
+type: custom:car-charger-card
+title: Car Charger
+area: Гараж
+device_id: a43bf5c12f9f7ca53d3cf8ce4f874884
+limits:
+  current_min: 6
+  current_max: 16
+  current_step: 1
+  # Раскомментируйте, если режимы charge_pct / charge_energy не работают без доп. сущностей:
+  # allowed_modes: [charge_now, charge_schedule]
+confirm_power_toggle: false
+show_diagnostics_button: true
