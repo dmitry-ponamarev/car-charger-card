@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Car Charger — 5 эскизов в стиле Mushroom</title>
+<style>
+  :root {
+    --foreground: #1f2937;
+    --muted-foreground: #6b7280;
+    --border: rgba(0,0,0,.10);
+    --primary: #1976d2;
+    --card: #ffffff;
+    --chip: rgba(110,120,135,.10);
+    --good: #2e7d32;
+    --warn: #ef6c00;
+    --bad: #c62828;
+    --shadow: 0 2px 10px rgba(20,30,50,.06);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 20px; background: #eef2f7; color: var(--foreground); font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  h1 { font-size: 20px; margin: 0 0 4px; font-weight: 600; }
+  .lead { margin: 0 0 18px; color: var(--muted-foreground); font-size: 13px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 18px; max-width: 1240px; margin: auto; }
+  .sketch > header { display: flex; align-items: baseline; gap: 8px; margin: 0 0 8px; font-size: 13px; color: var(--muted-foreground); }
+  .sketch > header b { color: var(--foreground); font-size: 14px; }
+  .num { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background: var(--primary); color: #fff; font-size: 12px; font-weight: 600; }
+
+  .card { background: var(--card); border-radius: 16px; padding: 16px; box-shadow: var(--shadow); border: 1px solid var(--border); }
+  .row { display: flex; align-items: center; gap: 12px; }
+  .titles { flex: 1; min-width: 0; }
+  .title { font-size: 17px; font-weight: 600; line-height: 1.2; }
+  .sub { font-size: 12px; color: var(--muted-foreground); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .icon-circle { width: 42px; height: 42px; border-radius: 50%; background: color-mix(in srgb, var(--primary) 14%, transparent); color: var(--primary); display: flex; align-items: center; justify-content: center; font-size: 21px; flex: 0 0 auto; }
+
+  .pwr { width: 46px; height: 26px; border-radius: 999px; border: none; background: var(--chip); padding: 3px; cursor: pointer; flex: 0 0 auto; transition: background .18s; }
+  .pwr i { display: block; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .18s; }
+  .pwr.on { background: var(--primary); }
+  .pwr.on i { transform: translateX(20px); }
+
+  .pill { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; background: color-mix(in srgb, var(--primary) 14%, transparent); color: var(--primary); font-size: 11px; font-weight: 600; white-space: nowrap; }
+  .pill.good { background: color-mix(in srgb, var(--good) 14%, transparent); color: var(--good); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+  .chip { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 999px; background: var(--chip); color: var(--foreground); font-size: 12px; white-space: nowrap; }
+  .chip.primary { background: color-mix(in srgb, var(--primary) 12%, transparent); color: var(--primary); font-weight: 500; }
+
+  .expand-btn { margin-top: 12px; width: 100%; border: none; background: transparent; color: var(--primary); font: inherit; font-size: 12px; font-weight: 600; text-align: center; padding: 6px; border-radius: 8px; cursor: pointer; }
+  .expand-btn:hover { background: var(--chip); }
+  .settings { display: none; margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--border); }
+  .card.expanded .settings { display: block; }
+  .settings .field, .settings .stat { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+  .settings .stat:last-child { border-bottom: none; }
+  .settings .lbl { color: var(--muted-foreground); }
+  .settings .val { font-variant-numeric: tabular-nums; font-weight: 500; }
+  .settings select { flex: 1; border: none; border-bottom: 1px solid var(--border); background: transparent; color: var(--foreground); font: inherit; font-size: 13px; padding: 3px 0; }
+  .settings input[type=range] { flex: 1; accent-color: var(--primary); }
+  .settings .diag { width: 100%; margin-top: 10px; border: none; background: var(--chip); color: var(--primary); font: inherit; font-size: 12px; padding: 8px; border-radius: 8px; cursor: pointer; }
+
+  /* Эскиз 2 */
+  .power-round { width: 56px; height: 56px; border-radius: 50%; border: 2px solid var(--chip); background: var(--chip); color: var(--muted-foreground); font-size: 24px; cursor: pointer; flex: 0 0 auto; }
+  .power-round.on { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 16%, transparent); color: var(--primary); box-shadow: 0 0 0 5px color-mix(in srgb, var(--primary) 10%, transparent); }
+  .power-round.sm { width: 42px; height: 42px; font-size: 19px; }
+  .metrics3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
+  .metrics3 div { background: var(--chip); border-radius: 12px; padding: 9px 10px; }
+  .m-val { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .m-unit { font-size: 11px; color: var(--muted-foreground); margin-left: 3px; }
+  .m-lbl { display: block; font-size: 11px; color: var(--muted-foreground); margin-top: 2px; }
+  .bar { height: 5px; border-radius: 999px; background: var(--chip); overflow: hidden; margin-top: 12px; }
+  .bar i { display: block; height: 100%; background: var(--primary); border-radius: 999px; }
+  .icon-expand { border: none; background: var(--chip); color: var(--foreground); width: 30px; height: 30px; border-radius: 50%; cursor: pointer; flex: 0 0 auto; }
+
+  /* Эскиз 3 */
+  .slider-feature { display: flex; align-items: center; gap: 10px; margin-top: 14px; background: var(--chip); border-radius: 12px; padding: 8px 12px; font-size: 12px; }
+  .slider-feature input { flex: 1; accent-color: var(--primary); }
+  .slider-feature b { min-width: 36px; text-align: right; font-variant-numeric: tabular-nums; }
+  .mini-stats { display: flex; gap: 8px; justify-content: space-between; color: var(--muted-foreground); font-size: 12px; margin-top: 10px; font-variant-numeric: tabular-nums; }
+
+  /* Эскиз 4 */
+  .gauge-row { display: flex; align-items: center; gap: 14px; margin-top: 10px; }
+  .gauge { position: relative; width: 128px; height: 82px; flex: 0 0 auto; }
+  .gauge svg { width: 100%; height: 100%; }
+  .gauge-val { position: absolute; left: 0; right: 0; bottom: 2px; text-align: center; font-size: 21px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .gauge-val small { font-size: 11px; color: var(--muted-foreground); margin-left: 2px; }
+  .gauge-info { flex: 1; min-width: 0; }
+  .gauge-info .big-chip { background: color-mix(in srgb, var(--primary) 12%, transparent); color: var(--primary); padding: 6px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; margin-bottom: 6px; display: inline-block; }
+  .kv { display: flex; justify-content: space-between; font-size: 12px; padding: 2px 0; }
+  .kv span { color: var(--muted-foreground); }
+  .kv b { font-variant-numeric: tabular-nums; }
+
+  /* Эскиз 5 */
+  .chev { width: 32px; height: 32px; border: none; border-radius: 50%; background: var(--chip); color: var(--primary); font-size: 18px; cursor: pointer; flex: 0 0 auto; }
+  .card.expanded .chev { transform: rotate(180deg); }
+</style>
+</head>
+<body>
+<h1>Car Charger — 5 эскизов в стиле Mushroom</h1>
+<p class="lead">Свёрнутый вид: питание + текущий режим + данные о заряде. Нажмите «Настройки» / «⋯» / «⌄», чтобы увидеть полную панель. Кнопки питания кликабельны.</p>
+<div class="grid">
+
+  <!-- Эскиз 1 -->
+  <section class="sketch">
+    <header><span class="num">1</span><b>Классика Mushroom</b><span>тайл + чипы</span></header>
+    <div class="card sk1">
+      <div class="row">
+        <div class="icon-circle">⚡</div>
+        <div class="titles"><div class="title">Car Charger</div><div class="sub">Гараж · Ожидание</div></div>
+        <button class="pwr" aria-label="Питание"><i></i></button>
+      </div>
+      <div class="chips">
+        <span class="chip primary">☰ Зарядить сейчас</span>
+        <span class="chip">∿ 6 A</span>
+        <span class="chip">⚡ 0,00 kW</span>
+        <span class="chip">13,66 kWh</span>
+      </div>
+      <button class="expand-btn">Настройки ›</button>
+      <div class="settings"></div>
+    </div>
+  </section>
+
+  <!-- Эскиз 2 -->
+  <section class="sketch">
+    <header><span class="num">2</span><b>Круглая кнопка питания</b><span>акцент на старт/стоп</span></header>
+    <div class="card sk2">
+      <div class="row">
+        <button class="power-round" aria-label="Питание">⏻</button>
+        <div class="titles"><div class="title">Car Charger</div><div class="sub">Зарядить сейчас · 6 A</div><span class="pill" style="margin-top:5px">Ожидание</span></div>
+        <button class="icon-expand expand-btn" aria-label="Настройки">⋯</button>
+      </div>
+      <div class="metrics3">
+        <div><span class="m-val">0,00</span><span class="m-unit">kW</span><span class="m-lbl">Мощность</span></div>
+        <div><span class="m-val">13,66</span><span class="m-unit">kWh</span><span class="m-lbl">Сеанс</span></div>
+        <div><span class="m-val">1424,44</span><span class="m-unit">kWh</span><span class="m-lbl">Всего</span></div>
+      </div>
+      <div class="bar"><i style="width:26%"></i></div>
+      <div class="settings"></div>
+    </div>
+  </section>
+
+  <!-- Эскиз 3 -->
+  <section class="sketch">
+    <header><span class="num">3</span><b>Плитка с током</b><span>слайдер без раскрытия</span></header>
+    <div class="card sk3">
+      <div class="row">
+        <div class="icon-circle">⏻</div>
+        <div class="titles"><div class="title">Зарядник</div><div class="sub">Гараж · Ожидание</div></div>
+        <span class="chip primary">Зарядить сейчас</span>
+        <button class="pwr" aria-label="Питание"><i></i></button>
+      </div>
+      <div class="slider-feature"><span>Ток</span><input type="range" min="6" max="16" value="6"><b>6 A</b></div>
+      <div class="mini-stats"><span>0,00 kW</span><span>·</span><span>13,66 kWh</span><span>·</span><span>3,0 °C</span></div>
+      <button class="expand-btn">Все настройки ›</button>
+      <div class="settings"></div>
+    </div>
+  </section>
+
+  <!-- Эскиз 4 -->
+  <section class="sketch">
+    <header><span class="num">4</span><b>Энергия-центр</b><span>полукруговая шкала</span></header>
+    <div class="card sk4">
+      <div class="row">
+        <div class="title" style="flex:1">Car Charger</div>
+        <span class="pill">Ожидание</span>
+        <button class="pwr" aria-label="Питание"><i></i></button>
+      </div>
+      <div class="gauge-row">
+        <div class="gauge">
+          <svg viewBox="0 0 120 72"><path d="M12 64 A48 48 0 0 1 108 64" fill="none" stroke="rgba(120,120,135,.18)" stroke-width="10" stroke-linecap="round"/><path d="M12 64 A48 48 0 0 1 30 25" fill="none" stroke="var(--primary)" stroke-width="10" stroke-linecap="round"/></svg>
+          <div class="gauge-val">0,00<small>kW</small></div>
+        </div>
+        <div class="gauge-info">
+          <div class="big-chip">☰ Зарядить сейчас</div>
+          <div class="kv"><span>Ток</span><b>6 A</b></div>
+          <div class="kv"><span>Сеанс</span><b>13,66 kWh</b></div>
+          <div class="kv"><span>Всего</span><b>1 424,44 kWh</b></div>
+        </div>
+      </div>
+      <button class="expand-btn">Настройки ›</button>
+      <div class="settings"></div>
+    </div>
+  </section>
+
+  <!-- Эскиз 5 -->
+  <section class="sketch">
+    <header><span class="num">5</span><b>Минимал + аккордеон</b><span>одна строка, всё внутри</span></header>
+    <div class="card sk5">
+      <div class="row">
+        <button class="power-round sm" aria-label="Питание">⏻</button>
+        <div class="titles"><div class="title">Car Charger</div><div class="sub">Зарядить сейчас · 6 A · 0,00 kW</div></div>
+        <span class="pill">Ожидание</span>
+        <button class="chev expand-btn" aria-label="Настройки">⌄</button>
+      </div>
+      <div class="settings"></div>
+    </div>
+  </section>
+
+</div>
+<script>
+  const settingsHTML = `
+    <div class="field"><span class="lbl">Режим зарядки</span>
+      <select><option>Зарядить сейчас</option><option>По расписанию</option></select>
+    </div>
+    <div class="field"><span class="lbl">Ток зарядки</span>
+      <input type="range" min="6" max="16" step="1" value="6"><b class="val cur">6 A</b>
+    </div>
+    <div class="stat"><span class="lbl">Всего энергия</span><span class="val">1 424,44 kWh</span></div>
+    <div class="stat"><span class="lbl">Общая мощность</span><span class="val">0,00 kW</span></div>
+    <div class="stat"><span class="lbl">Статус</span><span class="val">Ожидание</span></div>
+    <div class="stat"><span class="lbl">Энергия сеанса</span><span class="val">13,66 kWh</span></div>
+    <div class="stat"><span class="lbl">Температура</span><span class="val">3,0 °C</span></div>
+    <button class="diag">⬇ Скачать диагностические данные</button>
+  `;
+  document.querySelectorAll('.settings').forEach(el => el.innerHTML = settingsHTML);
+
+  document.querySelectorAll('.expand-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const card = btn.closest('.card');
+      const expanded = card.classList.toggle('expanded');
+      if (btn.classList.contains('icon-expand') || btn.classList.contains('chev')) {
+        btn.textContent = expanded ? '✕' : (btn.classList.contains('chev') ? '⌄' : '⋯');
+      } else {
+        btn.textContent = expanded ? 'Свернуть ⌃' : 'Настройки ›';
+      }
+    });
+  });
+  document.querySelectorAll('.pwr, .power-round').forEach(btn => {
+    btn.addEventListener('click', () => btn.classList.toggle('on'));
+  });
+  document.querySelectorAll('.settings input[type=range]').forEach(sl => {
+    sl.addEventListener('input', () => { sl.parentElement.querySelector('.cur').textContent = sl.value + ' A'; });
+  });
+  document.querySelectorAll('.slider-feature input[type=range]').forEach(sl => {
+    sl.addEventListener('input', () => { sl.parentElement.querySelector('b').textContent = sl.value + ' A'; });
+  });
+</script>
+</body>
+</html>

@@ -2,6 +2,7 @@ import { LitElement, html, css, nothing } from "lit";
 import {
   clampCurrent,
   formatWithUnit,
+  gaugePercent,
   isAvailable,
   modeOptions,
   normalizeConfig,
@@ -9,7 +10,6 @@ import {
   unitOf,
   type CarChargerCardConfig,
   type HassState,
-  type Tone,
   type UserConfig,
 } from "./logic.js";
 import "./car-charger-card-editor.js";
@@ -27,6 +27,7 @@ export class CarChargerCard extends LitElement {
   static properties = {
     hass: { attribute: false },
     config: { attribute: false },
+    _expanded: { state: true },
     _draftCurrent: { state: true },
     _confirmPower: { state: true },
     _error: { state: true },
@@ -35,6 +36,7 @@ export class CarChargerCard extends LitElement {
 
   declare hass?: HomeAssistant;
   declare config?: CarChargerCardConfig;
+  declare _expanded: boolean;
   declare _draftCurrent?: number;
   declare _confirmPower: boolean;
   declare _error: string;
@@ -56,11 +58,13 @@ export class CarChargerCard extends LitElement {
   }
 
   setConfig(config: UserConfig): void {
+    const first = this.config === undefined;
     this.config = normalizeConfig(config);
+    if (first) this._expanded = this.config.expanded;
   }
 
   getCardSize(): number {
-    return this.config?.compact ? 3 : 7;
+    return this._expanded ? 8 : 4;
   }
 
   connectedCallback(): void {
@@ -101,6 +105,10 @@ export class CarChargerCard extends LitElement {
     } catch (err) {
       this._showError(`Не удалось выполнить ${domain}.${service}: ${String(err)}`);
     }
+  }
+
+  private _onToggleExpand(): void {
+    this._expanded = !this._expanded;
   }
 
   private _onTogglePower(): void {
@@ -162,18 +170,16 @@ export class CarChargerCard extends LitElement {
 
   private _metricRow(icon: string, label: string, value: unknown, unit?: string, decimals = 2) {
     return html`
-      <div class="metric-row">
-        <ha-icon class="row-icon" .icon=${icon}></ha-icon>
-        <span class="row-label">${label}</span>
-        <span class="row-value">${formatWithUnit(value, unit, decimals)}</span>
+      <div class="stat">
+        <span class="stat-lbl"><ha-icon .icon=${icon}></ha-icon>${label}</span>
+        <span class="stat-val">${formatWithUnit(value, unit, decimals)}</span>
       </div>
     `;
   }
 
-  private _renderControls(cfg: CarChargerCardConfig) {
+  private _renderSettings(cfg: CarChargerCardConfig) {
     const switchState = this._state(cfg.entities.switch);
     const isOn = switchState?.state === "on";
-    const switchReady = isAvailable(switchState);
     const modeState = this._state(cfg.entities.mode);
     const options = modeOptions(modeState?.attributes?.options, cfg.limits, cfg.labels.modes);
     const currentState = this._state(cfg.entities.current);
@@ -182,82 +188,82 @@ export class CarChargerCard extends LitElement {
       this._draftCurrent ?? clampCurrent(currentState?.state, limits) ?? limits.current_min;
     const currentAvailable = isAvailable(currentState);
     const outOfRange = currentAvailable && clampCurrent(currentState?.state, limits) === null;
+    const tempState = this._state(cfg.entities.temperature);
+    const totalEnergy = this._state(cfg.entities.total_energy);
+    const sessionEnergy = this._state(cfg.entities.session_energy);
+    const power = this._state(cfg.entities.power);
+    const statusState = this._state(cfg.entities.status);
+    const status = statusInfo(isAvailable(statusState) ? statusState?.state : undefined, cfg.labels.statuses);
 
     return html`
-      <section class="panel">
-        <h2 class="panel-title">${cfg.labels.section_control}</h2>
+      ${this._confirmPower
+        ? html`
+            <div class="confirm-bar">
+              <span>${isOn ? "Выключить зарядное устройство?" : "Включить зарядное устройство?"}</span>
+              <button class="mini-btn" @click=${this._onTogglePower}>Да</button>
+              <button class="mini-btn ghost" @click=${() => { this._confirmPower = false; }}>Отмена</button>
+            </div>
+          `
+        : nothing}
 
-        <div class="control-row">
-          <ha-icon class="row-icon" icon="mdi:power"></ha-icon>
-          <span class="row-label">${cfg.labels.switch}</span>
-          <button
-            class="switch-btn ${isOn ? "is-on" : ""}"
-            role="switch"
-            aria-checked=${String(isOn)}
-            aria-label=${cfg.labels.switch}
-            ?disabled=${!switchReady}
-            @click=${this._onTogglePower}
-          >
-            <span class="switch-knob"></span>
-          </button>
-        </div>
+      ${options.length
+        ? html`
+            <div class="setting-row">
+              <span class="lbl">${cfg.labels.mode}</span>
+              <select
+                id="charger-mode"
+                class="mode-select"
+                ?disabled=${!isAvailable(modeState)}
+                .value=${isAvailable(modeState) ? modeState?.state ?? "" : ""}
+                @change=${this._onModeChange}
+              >
+                ${!isAvailable(modeState)
+                  ? html`<option value="">—</option>`
+                  : options.map(
+                      (o) => html`<option value=${o.value} ?selected=${o.value === modeState?.state}>${o.label}</option>`,
+                    )}
+              </select>
+            </div>
+          `
+        : nothing}
 
-        ${this._confirmPower
-          ? html`
-              <div class="confirm-bar">
-                <span>${isOn ? "Выключить зарядное устройство?" : "Включить зарядное устройство?"}</span>
-                <button class="mini-btn" @click=${this._onTogglePower}>Да</button>
-                <button class="mini-btn ghost" @click=${() => { this._confirmPower = false; }}>Отмена</button>
-              </div>
-            `
-          : nothing}
+      <div class="setting-row current-row">
+        <span class="lbl">${cfg.labels.current}</span>
+        <input
+          id="charger-current"
+          class="current-slider"
+          type="range"
+          min=${limits.current_min}
+          max=${limits.current_max}
+          step=${limits.current_step}
+          .value=${String(currentValue)}
+          ?disabled=${!currentAvailable}
+          aria-label=${cfg.labels.current}
+          @input=${this._onCurrentInput}
+          @change=${this._onCurrentChange}
+        />
+        <span class="current-value">${currentAvailable ? `${currentValue} A` : "—"}</span>
+      </div>
+      ${outOfRange
+        ? html`<div class="hint warn">Ток устройства вне безопасного диапазона ${limits.current_min}–${limits.current_max} A</div>`
+        : nothing}
 
-        ${options.length
-          ? html`
-              <div class="control-row mode-row">
-                <ha-icon class="row-icon" icon="mdi:format-list-bulleted"></ha-icon>
-                <div class="select-wrap">
-                  <label class="field-label" for="charger-mode">${cfg.labels.mode}</label>
-                  <select
-                    id="charger-mode"
-                    class="mode-select"
-                    ?disabled=${!isAvailable(modeState)}
-                    .value=${isAvailable(modeState) ? modeState?.state ?? "" : ""}
-                    @change=${this._onModeChange}
-                  >
-                    ${!isAvailable(modeState)
-                      ? html`<option value="">—</option>`
-                      : options.map(
-                          (o) => html`<option value=${o.value} ?selected=${o.value === modeState?.state}>${o.label}</option>`,
-                        )}
-                  </select>
-                </div>
-              </div>
-            `
-          : nothing}
+      <div class="settings-heading">${cfg.labels.section_sensors}</div>
+      ${this._metricRow("mdi:lightning-bolt", cfg.labels.total_energy, totalEnergy?.state, unitOf(totalEnergy), cfg.energy_decimals)}
+      ${this._metricRow("mdi:flash", cfg.labels.power, power?.state, unitOf(power), cfg.power_decimals)}
+      ${this._metricRow("mdi:eye", cfg.labels.status, status.label)}
+      ${this._metricRow("mdi:lightning-bolt", cfg.labels.session_energy, sessionEnergy?.state, unitOf(sessionEnergy), cfg.energy_decimals)}
 
-        <div class="control-row current-row">
-          <ha-icon class="row-icon" icon="mdi:current-ac"></ha-icon>
-          <label class="row-label" for="charger-current">${cfg.labels.current}</label>
-          <input
-            id="charger-current"
-            class="current-slider"
-            type="range"
-            min=${limits.current_min}
-            max=${limits.current_max}
-            step=${limits.current_step}
-            .value=${String(currentValue)}
-            ?disabled=${!currentAvailable}
-            aria-label=${cfg.labels.current}
-            @input=${this._onCurrentInput}
-            @change=${this._onCurrentChange}
-          />
-          <span class="current-value">${currentAvailable ? `${currentValue} A` : "—"}</span>
-        </div>
-        ${outOfRange
-          ? html`<div class="hint warn">Ток устройства вне безопасного диапазона ${limits.current_min}–${limits.current_max} A</div>`
-          : nothing}
-      </section>
+      <div class="settings-heading">${cfg.labels.section_diagnostics}</div>
+      ${this._metricRow("mdi:thermometer", cfg.labels.temperature, tempState?.state, unitOf(tempState) ?? "°C", cfg.temperature_decimals)}
+      ${cfg.show_diagnostics_button && cfg.device_id
+        ? html`
+            <button class="diag-btn" @click=${this._downloadDiagnostics}>
+              <ha-icon icon="mdi:download"></ha-icon>
+              <span>${cfg.labels.diagnostics}</span>
+            </button>
+          `
+        : nothing}
     `;
   }
 
@@ -265,88 +271,81 @@ export class CarChargerCard extends LitElement {
     const cfg = this.config;
     if (!cfg) return html`<ha-card><div class="empty">Конфигурация не задана</div></ha-card>`;
 
-    const statusState = this._state(cfg.entities.status);
-    const status = statusInfo(isAvailable(statusState) ? statusState?.state : undefined, cfg.labels.statuses);
-    const tempState = this._state(cfg.entities.temperature);
-    const temp = formatWithUnit(tempState?.state, unitOf(tempState) ?? "°C", cfg.temperature_decimals);
-    const totalEnergy = this._state(cfg.entities.total_energy);
-    const sessionEnergy = this._state(cfg.entities.session_energy);
-    const power = this._state(cfg.entities.power);
-    const current = this._state(cfg.entities.current);
     const switchState = this._state(cfg.entities.switch);
     const isOn = switchState?.state === "on";
-
-    const header = html`
-      <div class="header">
-        <div class="title-block">
-          <div class="title">${cfg.title}</div>
-          ${cfg.area ? html`<div class="subtitle">${cfg.area}</div>` : nothing}
-        </div>
-        <div class="header-right">
-          <span class="badge tone-${status.tone}">${status.label}</span>
-          ${isAvailable(tempState) && cfg.compact ? html`<span class="temp-chip">${temp}</span>` : nothing}
-        </div>
-      </div>
-    `;
+    const switchReady = isAvailable(switchState);
+    const statusState = this._state(cfg.entities.status);
+    const status = statusInfo(isAvailable(statusState) ? statusState?.state : undefined, cfg.labels.statuses);
+    const modeState = this._state(cfg.entities.mode);
+    const modeLabel = isAvailable(modeState)
+      ? cfg.labels.modes[modeState?.state ?? ""] ?? modeState?.state ?? "—"
+      : "—";
+    const power = this._state(cfg.entities.power);
+    const current = this._state(cfg.entities.current);
+    const sessionEnergy = this._state(cfg.entities.session_energy);
+    const totalEnergy = this._state(cfg.entities.total_energy);
+    const powerUnit = unitOf(power) ?? "kW";
+    const percent = gaugePercent(power?.state, powerUnit, cfg.max_power);
 
     return html`
       <ha-card>
-        ${header}
+        <div class="header">
+          <div class="titles">
+            <div class="title">${cfg.title}</div>
+            ${cfg.area ? html`<div class="subtitle">${cfg.area}</div>` : nothing}
+          </div>
+          <div class="header-right">
+            <span class="pill tone-${status.tone}">${status.label}</span>
+            <button
+              class="pwr ${isOn ? "is-on" : ""}"
+              role="switch"
+              aria-checked=${String(isOn)}
+              aria-label=${cfg.labels.switch}
+              ?disabled=${!switchReady}
+              @click=${this._onTogglePower}
+            ><i></i></button>
+          </div>
+        </div>
+
         ${this._error ? html`<div class="alert bad" role="alert">${this._error}</div>` : nothing}
         ${this._notice ? html`<div class="alert info" role="status">${this._notice}</div>` : nothing}
 
-        ${cfg.compact
-          ? html`
-              <div class="compact-body">
-                <div class="compact-stats">
-                  <span class="compact-stat">${formatWithUnit(power?.state, unitOf(power), cfg.power_decimals)}</span>
-                  <span class="compact-sep">·</span>
-                  <span class="compact-stat">${formatWithUnit(current?.state, "A", 0)}</span>
-                  <span class="compact-sep">·</span>
-                  <span class="compact-stat">${formatWithUnit(sessionEnergy?.state, unitOf(sessionEnergy), cfg.energy_decimals)}</span>
-                </div>
-                ${this._renderControls(cfg)}
-              </div>
-            `
-          : html`
-              <div class="layout">
-                <section class="panel">
-                  <h2 class="panel-title">${cfg.labels.section_info}</h2>
-                  <div class="device-name">${cfg.device_label}</div>
-                  <div class="device-integration">${cfg.integration}</div>
-                  <div class="device-footer">
-                    ${cfg.area ? html`<span class="area-chip">${cfg.area}</span>` : nothing}
-                    ${cfg.show_diagnostics_button && cfg.device_id
-                      ? html`
-                          <button class="link-btn" @click=${this._downloadDiagnostics}>
-                            <ha-icon icon="mdi:download"></ha-icon>
-                            <span>${cfg.labels.diagnostics}</span>
-                          </button>
-                        `
-                      : nothing}
-                  </div>
-                </section>
+        <div class="gauge-row">
+          <div class="gauge">
+            <svg viewBox="0 0 120 72" aria-hidden="true">
+              <path class="gauge-track" d="M12 64 A48 48 0 0 1 108 64" pathLength="100" />
+              <path
+                class="gauge-fill"
+                d="M12 64 A48 48 0 0 1 108 64"
+                pathLength="100"
+                stroke-dasharray="100"
+                stroke-dashoffset=${String(100 - percent)}
+              />
+            </svg>
+            <div class="gauge-val">
+              ${formatWithUnit(power?.state, undefined, cfg.power_decimals)} <small>${powerUnit}</small>
+            </div>
+          </div>
+          <div class="gauge-info">
+            <div class="mode-chip">
+              <ha-icon icon="mdi:format-list-bulleted"></ha-icon>
+              <span>${modeLabel}</span>
+            </div>
+            <div class="kv"><span>Ток</span><b>${formatWithUnit(current?.state, "A", 0)}</b></div>
+            <div class="kv"><span>Сеанс</span><b>${formatWithUnit(sessionEnergy?.state, unitOf(sessionEnergy), cfg.energy_decimals)}</b></div>
+            <div class="kv"><span>Всего</span><b>${formatWithUnit(totalEnergy?.state, unitOf(totalEnergy), cfg.energy_decimals)}</b></div>
+          </div>
+        </div>
 
-                ${this._renderControls(cfg)}
+        <button
+          class="expand-btn"
+          aria-expanded=${String(this._expanded)}
+          @click=${this._onToggleExpand}
+        >${this._expanded ? "Свернуть ⌃" : "Настройки ›"}</button>
 
-                <section class="panel">
-                  <h2 class="panel-title">${cfg.labels.section_sensors}</h2>
-                  ${this._metricRow("mdi:lightning-bolt", cfg.labels.total_energy, totalEnergy?.state, unitOf(totalEnergy), cfg.energy_decimals)}
-                  ${this._metricRow("mdi:flash", cfg.labels.power, power?.state, unitOf(power), cfg.power_decimals)}
-                  ${this._metricRow("mdi:eye", cfg.labels.status, status.label)}
-                  ${this._metricRow("mdi:lightning-bolt", cfg.labels.session_energy, sessionEnergy?.state, unitOf(sessionEnergy), cfg.energy_decimals)}
-                </section>
-
-                <section class="panel">
-                  <h2 class="panel-title">${cfg.labels.section_diagnostics}</h2>
-                  ${this._metricRow("mdi:thermometer", cfg.labels.temperature, tempState?.state, unitOf(tempState) ?? "°C", cfg.temperature_decimals)}
-                  <div class="state-line">
-                    <span class="dot ${isOn ? "on" : ""}"></span>
-                    <span>${isAvailable(switchState) ? (isOn ? "Питание включено" : "Питание выключено") : "Состояние недоступно"}</span>
-                  </div>
-                </section>
-              </div>
-            `}
+        <div class="settings" ?hidden=${!this._expanded}>
+          ${this._expanded ? this._renderSettings(cfg) : nothing}
+        </div>
       </ha-card>
     `;
   }
@@ -354,231 +353,201 @@ export class CarChargerCard extends LitElement {
   static styles = css`
     :host {
       display: block;
-      --cc-surface: var(--ha-card-background, var(--card-background-color, #fff));
-      --cc-border: var(--divider-color, rgba(0, 0, 0, 0.12));
-      --cc-text: var(--primary-text-color, #1f2937);
-      --cc-muted: var(--secondary-text-color, #6b7280);
+      --cc-card: var(--mushroom-card-background-color, var(--ha-card-background, var(--card-background-color, #fff)));
+      --cc-chip: var(--mushroom-ripple-color, rgba(110, 120, 135, 0.10));
+      --cc-primary: var(--mushroom-primary-color, var(--primary-color, #1976d2));
+      --cc-text: var(--mushroom-title-color, var(--primary-text-color, #1f2937));
+      --cc-muted: var(--mushroom-subtitle-color, var(--secondary-text-color, #6b7280));
+      --cc-border: var(--divider-color, rgba(0, 0, 0, 0.10));
       --cc-good: var(--state-icon-active-color, #2e7d32);
       --cc-warn: var(--warning-color, #ef6c00);
       --cc-bad: var(--error-color, #c62828);
-      --cc-info: var(--primary-color, #1976d2);
     }
 
     ha-card {
-      container-type: inline-size;
-      background: var(--cc-surface);
+      background: var(--cc-card);
       color: var(--cc-text);
       padding: 16px;
-      border-radius: var(--ha-card-border-radius, 12px);
-    }
-
-    .header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 14px;
-    }
-
-    .title {
-      font-size: 22px;
-      font-weight: 500;
-      line-height: 1.2;
-    }
-
-    .subtitle {
-      font-size: 13px;
-      color: var(--cc-info);
-      margin-top: 2px;
-    }
-
-    .header-right {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-      justify-content: flex-end;
-    }
-
-    .badge,
-    .temp-chip {
-      display: inline-flex;
-      align-items: center;
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 500;
-      background: color-mix(in srgb, var(--cc-muted) 12%, transparent);
-      color: var(--cc-muted);
-      white-space: nowrap;
-    }
-
-    .tone-good { background: color-mix(in srgb, var(--cc-good) 16%, transparent); color: var(--cc-good); }
-    .tone-warn { background: color-mix(in srgb, var(--cc-warn) 16%, transparent); color: var(--cc-warn); }
-    .tone-bad { background: color-mix(in srgb, var(--cc-bad) 16%, transparent); color: var(--cc-bad); }
-    .tone-info { background: color-mix(in srgb, var(--cc-info) 16%, transparent); color: var(--cc-info); }
-
-    .layout {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
-      align-items: start;
-    }
-
-    .panel {
+      border-radius: var(--ha-card-border-radius, 16px);
+      box-shadow: var(--ha-card-box-shadow, 0 2px 10px rgba(20, 30, 50, 0.06));
       border: 1px solid var(--cc-border);
-      border-radius: 12px;
-      padding: 14px 16px;
-      min-width: 0;
+      font: inherit;
     }
 
-    .panel-title {
-      margin: 0 0 12px;
-      font-size: 18px;
-      font-weight: 500;
-    }
+    .header, .header-right, .gauge-row, .setting-row, .stat, .kv { display: flex; align-items: center; }
+    .header { justify-content: space-between; gap: 10px; }
+    .titles { flex: 1; min-width: 0; }
+    .title { font-size: 17px; font-weight: 600; line-height: 1.2; }
+    .subtitle { font-size: 12px; color: var(--cc-muted); margin-top: 2px; }
+    .header-right { gap: 8px; flex: 0 0 auto; }
 
-    .device-name { font-size: 15px; font-weight: 500; }
-    .device-integration { font-size: 13px; color: var(--cc-muted); margin-top: 2px; }
-    .device-footer {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-      margin-top: 14px;
-      padding-top: 10px;
-      border-top: 1px solid var(--cc-border);
-    }
-
-    .area-chip {
-      background: color-mix(in srgb, #8d6e63 18%, transparent);
-      color: var(--cc-text);
-      padding: 4px 12px;
-      border-radius: 999px;
-      font-size: 13px;
-    }
-
-    .link-btn {
+    .pill {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      border: none;
-      background: none;
-      padding: 4px 0;
-      color: var(--cc-info);
-      font: inherit;
-      font-size: 13px;
-      cursor: pointer;
-      text-align: left;
-    }
-    .link-btn ha-icon { --mdc-icon-size: 18px; }
-
-    .control-row,
-    .metric-row {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-height: 44px;
-    }
-    .control-row + .control-row,
-    .metric-row + .metric-row {
-      border-top: 1px solid var(--cc-border);
-      margin-top: 2px;
-      padding-top: 6px;
-    }
-
-    .row-icon {
-      --mdc-icon-size: 22px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+      background: var(--cc-chip);
       color: var(--cc-muted);
-      flex: 0 0 26px;
     }
-    .row-label {
-      flex: 1 1 auto;
-      min-width: 0;
-      font-size: 15px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .row-value {
-      font-size: 15px;
-      font-variant-numeric: tabular-nums;
-      white-space: nowrap;
-    }
+    .tone-good { background: color-mix(in srgb, var(--cc-good) 14%, transparent); color: var(--cc-good); }
+    .tone-warn { background: color-mix(in srgb, var(--cc-warn) 14%, transparent); color: var(--cc-warn); }
+    .tone-bad { background: color-mix(in srgb, var(--cc-bad) 14%, transparent); color: var(--cc-bad); }
+    .tone-info { background: color-mix(in srgb, var(--cc-primary) 14%, transparent); color: var(--cc-primary); }
 
-    .switch-btn {
-      flex: 0 0 auto;
-      width: 48px;
+    .pwr {
+      width: 46px;
       height: 26px;
       border-radius: 999px;
-      border: 1px solid var(--cc-border);
-      background: color-mix(in srgb, var(--cc-muted) 28%, transparent);
-      padding: 2px;
+      border: none;
+      background: var(--cc-chip);
+      padding: 3px;
       cursor: pointer;
-      transition: background 150ms ease;
+      flex: 0 0 auto;
+      transition: background 180ms ease;
     }
-    .switch-btn.is-on { background: var(--cc-info); border-color: var(--cc-info); }
-    .switch-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-    .switch-knob {
+    .pwr i {
       display: block;
       width: 20px;
       height: 20px;
       border-radius: 50%;
       background: #fff;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
-      transform: translateX(0);
-      transition: transform 150ms ease;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+      transition: transform 180ms ease;
     }
-    .switch-btn.is-on .switch-knob { transform: translateX(22px); }
+    .pwr.is-on { background: var(--cc-primary); }
+    .pwr.is-on i { transform: translateX(20px); }
+    .pwr:disabled { opacity: 0.5; cursor: not-allowed; }
 
-    .select-wrap {
-      flex: 1 1 auto;
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-      min-width: 0;
-      padding: 4px 0;
+    .gauge-row { gap: 14px; margin-top: 10px; }
+    .gauge { position: relative; width: 128px; height: 82px; flex: 0 0 auto; }
+    .gauge svg { width: 100%; height: 100%; }
+    .gauge-track { fill: none; stroke: var(--cc-chip); stroke-width: 10; stroke-linecap: round; }
+    .gauge-fill {
+      fill: none;
+      stroke: var(--cc-primary);
+      stroke-width: 10;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 300ms ease;
     }
-    .field-label {
-      font-size: 12px;
-      color: var(--cc-muted);
-    }
-    .mode-select {
-      width: 100%;
-      background: color-mix(in srgb, var(--cc-muted) 10%, transparent);
+    .gauge-val {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 2px;
+      text-align: center;
+      font-size: 21px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
       color: var(--cc-text);
-      border: none;
-      border-bottom: 1px solid var(--cc-muted);
-      border-radius: 6px 6px 0 0;
-      padding: 6px 8px;
-      font: inherit;
-      font-size: 15px;
     }
-    .mode-select:disabled { opacity: 0.5; }
+    .gauge-val small { font-size: 11px; font-weight: 400; color: var(--cc-muted); margin-left: 2px; }
+    .gauge-info { flex: 1; min-width: 0; }
 
-    .current-row { gap: 10px; }
-    .current-slider {
-      flex: 1 1 90px;
-      min-width: 60px;
-      accent-color: var(--cc-info);
+    .mode-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      max-width: 100%;
+      padding: 5px 10px;
+      margin-bottom: 6px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--cc-primary) 12%, transparent);
+      color: var(--cc-primary);
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .mode-chip ha-icon { --mdc-icon-size: 15px; flex: 0 0 auto; }
+    .kv { justify-content: space-between; gap: 8px; font-size: 12px; padding: 2px 0; }
+    .kv span { color: var(--cc-muted); }
+    .kv b { font-variant-numeric: tabular-nums; font-weight: 500; }
+
+    .expand-btn {
+      margin-top: 10px;
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: var(--cc-primary);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      text-align: center;
+      padding: 6px;
+      border-radius: 8px;
       cursor: pointer;
     }
-    .current-slider:disabled { opacity: 0.5; cursor: not-allowed; }
-    .current-value {
-      flex: 0 0 auto;
-      font-size: 15px;
-      font-variant-numeric: tabular-nums;
-      min-width: 44px;
-      text-align: right;
+    .expand-btn:hover { background: var(--cc-chip); }
+
+    .settings {
+      margin-top: 10px;
+      padding-top: 12px;
+      border-top: 1px solid var(--cc-border);
+    }
+    .settings[hidden] { display: none; }
+    .settings-heading {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--cc-muted);
+      margin: 10px 0 4px;
+    }
+    .setting-row, .stat {
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 0;
+      border-bottom: 1px solid var(--cc-border);
+      font-size: 13px;
+    }
+    .setting-row .lbl, .stat-lbl {
+      color: var(--cc-muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .stat-lbl ha-icon, .diag-btn ha-icon { --mdc-icon-size: 16px; }
+    .stat-val { font-variant-numeric: tabular-nums; font-weight: 500; }
+    .mode-select {
+      flex: 1;
+      border: none;
+      border-bottom: 1px solid var(--cc-border);
+      background: transparent;
+      color: var(--cc-text);
+      font: inherit;
+      font-size: 13px;
+      padding: 3px 0;
+      max-width: 60%;
+    }
+    .mode-select:disabled { opacity: 0.5; }
+    .current-slider { flex: 1; max-width: 160px; accent-color: var(--cc-primary); }
+    .current-slider:disabled { opacity: 0.5; }
+    .current-value { font-variant-numeric: tabular-nums; font-weight: 500; min-width: 40px; text-align: right; }
+
+    .diag-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      margin-top: 10px;
+      border: none;
+      background: var(--cc-chip);
+      color: var(--cc-primary);
+      font: inherit;
+      font-size: 12px;
+      padding: 8px;
+      border-radius: 8px;
+      cursor: pointer;
     }
 
-    .confirm-bar,
-    .hint,
-    .alert {
+    .confirm-bar, .hint, .alert {
       font-size: 13px;
       padding: 8px 10px;
       border-radius: 8px;
-      margin-top: 8px;
+      margin: 8px 0;
       display: flex;
       align-items: center;
       gap: 8px;
@@ -587,56 +556,18 @@ export class CarChargerCard extends LitElement {
     .confirm-bar { background: color-mix(in srgb, var(--cc-warn) 12%, transparent); }
     .hint.warn { color: var(--cc-warn); background: color-mix(in srgb, var(--cc-warn) 12%, transparent); }
     .alert.bad { color: var(--cc-bad); background: color-mix(in srgb, var(--cc-bad) 12%, transparent); }
-    .alert.info { color: var(--cc-info); background: color-mix(in srgb, var(--cc-info) 12%, transparent); }
-
+    .alert.info { color: var(--cc-primary); background: color-mix(in srgb, var(--cc-primary) 12%, transparent); }
     .mini-btn {
       border: 1px solid var(--cc-border);
       border-radius: 6px;
-      background: var(--cc-info);
+      background: var(--cc-primary);
       color: #fff;
       padding: 3px 10px;
       font: inherit;
       cursor: pointer;
     }
     .mini-btn.ghost { background: transparent; color: var(--cc-text); }
-
-    .state-line {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-top: 10px;
-      padding-top: 10px;
-      border-top: 1px solid var(--cc-border);
-      font-size: 13px;
-      color: var(--cc-muted);
-    }
-    .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--cc-muted);
-    }
-    .dot.on { background: var(--cc-good); }
-
-    .compact-body { display: flex; flex-direction: column; gap: 10px; }
-    .compact-stats {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 14px;
-      color: var(--cc-muted);
-      font-variant-numeric: tabular-nums;
-    }
-    .compact-stat { color: var(--cc-text); font-weight: 500; }
-    .compact-sep { opacity: 0.5; }
     .empty { padding: 20px; text-align: center; color: var(--cc-muted); }
-
-    @container (max-width: 620px) {
-      .layout { grid-template-columns: 1fr; }
-      .title { font-size: 19px; }
-      .panel { padding: 12px; }
-      .panel-title { font-size: 16px; }
-    }
   `;
 }
 

@@ -47,7 +47,7 @@ const html = `<!doctype html>
 <div class="wrap">
   <div class="toolbar">
     <button id="theme">Тёмная тема</button>
-    <button id="compact">Компактный режим</button>
+    <button id="expand">Раскрыть настройки</button>
     <button id="width">Узкий экран</button>
   </div>
   <car-charger-card id="card"></car-charger-card>
@@ -74,18 +74,27 @@ const hass = {
   async callService(domain, service, data) {
     const id = data?.entity_id;
     if (!id || !states[id]) throw new Error("entity unavailable");
-    if (domain === "switch" && service === "turn_on") states[id].state = "on";
-    if (domain === "switch" && service === "turn_off") states[id].state = "off";
+    if (domain === "switch") {
+      states[id].state = service === "turn_on" ? "on" : "off";
+      const cur = Number(states["number.garazh_car_charger_charging_current"].state);
+      states["sensor.garazh_car_charger_total_power"].state = service === "turn_on" ? (cur * 0.23).toFixed(2) : "0.0";
+      states["sensor.garazh_car_charger_status"].state = service === "turn_on" ? "charger_charging" : "charger_end";
+    }
     if (domain === "select" && service === "select_option") states[id].state = data.option;
-    if (domain === "number" && service === "set_value") states[id].state = String(data.value);
+    if (domain === "number" && service === "set_value") {
+      states[id].state = String(data.value);
+      if (states["switch.3_5kw_ev_charger_switch"].state === "on") {
+        states["sensor.garazh_car_charger_total_power"].state = (data.value * 0.23).toFixed(2);
+      }
+    }
     card.hass = { ...hass, states: { ...states } };
   },
 };
 card.hass = hass;
 
-let compact = false, dark = false, narrow = false;
+let expanded = false, dark = false, narrow = false;
 document.getElementById("theme").onclick = (e) => { dark = !dark; document.documentElement.classList.toggle("dark", dark); e.target.textContent = dark ? "Светлая тема" : "Тёмная тема"; };
-document.getElementById("compact").onclick = () => { compact = !compact; card.setConfig({ type: "custom:car-charger-card", compact }); };
+document.getElementById("expand").onclick = (e) => { expanded = !expanded; card._expanded = expanded; e.target.textContent = expanded ? "Свернуть настройки" : "Раскрыть настройки"; };
 document.getElementById("width").onclick = (e) => { narrow = !narrow; document.querySelector(".wrap").style.maxWidth = narrow ? "380px" : "940px"; e.target.textContent = narrow ? "Широкий экран" : "Узкий экран"; };
 </script>
 </body>

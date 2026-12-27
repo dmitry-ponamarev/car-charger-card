@@ -1,7 +1,8 @@
-# Компактный вариант для главного экрана телефона
+# Минимальный свёрнутый вид с подтверждением питания (настройки скрыты по умолчанию)
 type: custom:car-charger-card
 title: Зарядник
 area: Гараж
-compact: true
+max_power: 3.5
+expanded: false
 confirm_power_toggle: true
 show_diagnostics_button: false

@@ -62,7 +62,8 @@ export interface CarChargerCardConfig {
   entities: EntityMap;
   limits: Limits;
   labels: Labels;
-  compact: boolean;
+  expanded: boolean;
+  max_power: number;
   confirm_power_toggle: boolean;
   show_diagnostics_button: boolean;
   energy_decimals: number;
@@ -164,7 +165,8 @@ export function normalizeConfig(raw: UserConfig = {}): CarChargerCardConfig {
       modes: { ...DEFAULT_MODES, ...(rawLabels.modes ?? {}) },
       statuses,
     },
-    compact: raw.compact ?? false,
+    expanded: raw.expanded ?? false,
+    max_power: Math.max(0.1, finiteOr(raw.max_power, 3.5)),
     confirm_power_toggle: raw.confirm_power_toggle ?? false,
     show_diagnostics_button: raw.show_diagnostics_button ?? true,
     energy_decimals: clampDecimals(raw.energy_decimals, 2),
@@ -247,4 +249,12 @@ export function modeOptions(
 export function unitOf(state?: HassState): string | undefined {
   const unit = state?.attributes?.unit_of_measurement;
   return typeof unit === "string" ? unit : undefined;
+}
+
+/** Заполнение полукруговой шкалы мощности в процентах от макс. мощности зарядки (кВт). */
+export function gaugePercent(value: unknown, unit: string | undefined, maxPower: number): number {
+  const n = parseNumeric(value);
+  if (n === null || !Number.isFinite(maxPower) || maxPower <= 0) return 0;
+  const kw = unit === "W" ? n / 1000 : unit === "MW" ? n * 1000 : n;
+  return Math.round(Math.min(100, Math.max(0, (kw / maxPower) * 100)) * 10) / 10;
 }

@@ -1,8 +1,12 @@
-# Полная карточка (замена плитки «Зарядник» на дашбордах Mobile / Desktop)
+# Mushroom-карточка «Энергия-центр» (эскиз 4)
+# Свёрнуто: питание + статус + полукруговая шкала мощности + режим + ток/сеанс/всего
+# По кнопке «Настройки» раскрываются режим, ток, сенсоры и диагностика
 type: custom:car-charger-card
 title: Car Charger
 area: Гараж
 device_id: a43bf5c12f9f7ca53d3cf8ce4f874884
+max_power: 3.5
+expanded: false
 limits:
   current_min: 6
   current_max: 16

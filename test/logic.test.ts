@@ -4,6 +4,7 @@ import {
   clampCurrent,
   formatNumber,
   formatWithUnit,
+  gaugePercent,
   isAvailable,
   modeOptions,
   normalizeConfig,
@@ -18,6 +19,17 @@ test("normalizeConfig подставляет реальные entity_id и бе�
   assert.deepEqual([cfg.limits.current_min, cfg.limits.current_max, cfg.limits.current_step], [6, 16, 1]);
   assert.equal(cfg.energy_decimals, 2);
   assert.equal(cfg.temperature_decimals, 1);
+  assert.equal(cfg.expanded, false);
+  assert.equal(cfg.max_power, 3.5);
+});
+
+test("gaugePercent заполняет полукруг по мощности и обрезает по пределам", () => {
+  assert.equal(gaugePercent("0.0", "kW", 3.5), 0);
+  assert.equal(gaugePercent("1.75", "kW", 3.5), 50);
+  assert.equal(gaugePercent("2300", "W", 3.5), 65.7);
+  assert.equal(gaugePercent("10", "kW", 3.5), 100);
+  assert.equal(gaugePercent("unavailable", "kW", 3.5), 0);
+  assert.equal(gaugePercent("1", "kW", 0), 0);
 });
 
 test("clampCurrent защищает от сырого диапазона Tuya 1–255 A", () => {

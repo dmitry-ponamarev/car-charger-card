@@ -1,6 +1,11 @@
 # Car Charger Card
 
-Карточка Lovelace для управления **Tuya 3.5KW EV Charger** (`Car Charger`, зона «Гараж») в Home Assistant. Повторяет логику приложения Tuya: питание, режим зарядки, безопасный ток, сенсоры и диагностика. Работает только через штатные сущности HA, без обращений к Tuya API.
+Карточка Lovelace для управления **Tuya 3.5KW EV Charger** (`Car Charger`, зона «Гараж») в Home Assistant в стиле **Mushroom** (эскиз 4 «Энергия-центр»).
+
+- **Свёрнутый вид:** переключатель питания, бейдж статуса, полукруговая шкала текущей мощности, чип текущего режима зарядки и три ключевых значения — ток, энергия сеанса, всего энергия.
+- **По кнопке «Настройки»:** выбор режима зарядки, безопасный ползунок тока, все сенсоры, температура и кнопка диагностики.
+
+Работает только через штатные сущности HA, без обращений к Tuya API.
 
 ## Что найдено в Home Assistant (2026.12.3)
 
@@ -57,12 +62,13 @@ entities:
   session_energy: sensor.garazh_car_charger_session_energy
   power: sensor.garazh_car_charger_total_power
   temperature: sensor.garazh_car_charger_temperature
+max_power: 3.5
+expanded: false
 limits:
   current_min: 6
   current_max: 16
   current_step: 1
   allowed_modes: [charge_now, charge_schedule]   # опционально: скрыть непроверенные режимы
-compact: false
 confirm_power_toggle: false
 show_diagnostics_button: true
 labels:
@@ -82,7 +88,8 @@ labels:
 | `entities.*` | реальные ID из вашего HA | Любую сущность можно переопределить или не задавать (тогда берётся дефолт) |
 | `limits.current_min/max/step` | `6 / 16 / 1` | Безопасный диапазон тока; **всегда перекрывает `min/max` сущности** |
 | `limits.allowed_modes` | все из `options` | Белый список режимов зарядки |
-| `compact` | `false` | Компактный режим: статус, мощность, ток, энергия сеанса + управление |
+| `max_power` | `3.5` | Максимальная мощность (кВт) для заполнения полукруговой шкалы |
+| `expanded` | `false` | Раскрывать панель настроек по умолчанию (иначе — по кнопке «Настройки») |
 | `confirm_power_toggle` | `false` | Внутреннее подтверждение перед включением/выключением |
 | `show_diagnostics_button` | `true` | Кнопка «Скачать диагностические данные» |
 | `energy_decimals`, `power_decimals`, `temperature_decimals` | `2 / 2 / 1` | Точность в формате `ru-RU` |

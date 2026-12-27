@@ -117,7 +117,11 @@ export class CarChargerCardEditor extends LitElement {
 
         <div class="group">
           <div class="group-title">Отображение</div>
-          <label class="check"><input type="checkbox" .checked=${cfg.compact} @change=${(e: Event) => this._setField("compact", (e.target as HTMLInputElement).checked)} /> Компактный режим</label>
+          <label class="field">
+            <span>Макс. мощность для шкалы, кВт</span>
+            <input type="number" step="0.1" min="0.1" .value=${String(cfg.max_power)} @change=${(e: Event) => this._setField("max_power", Number((e.target as HTMLInputElement).value) || 3.5)} />
+          </label>
+          <label class="check"><input type="checkbox" .checked=${cfg.expanded} @change=${(e: Event) => this._setField("expanded", (e.target as HTMLInputElement).checked)} /> Раскрывать настройки по умолчанию</label>
           <label class="check"><input type="checkbox" .checked=${cfg.confirm_power_toggle} @change=${(e: Event) => this._setField("confirm_power_toggle", (e.target as HTMLInputElement).checked)} /> Подтверждать включение/выключение</label>
           <label class="check"><input type="checkbox" .checked=${cfg.show_diagnostics_button} @change=${(e: Event) => this._setField("show_diagnostics_button", (e.target as HTMLInputElement).checked)} /> Показывать кнопку диагностики</label>
         </div>

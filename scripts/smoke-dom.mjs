@@ -43,12 +43,28 @@ card.hass = hass;
 document.body.appendChild(card);
 await card.updateComplete;
 
-const text = card.shadowRoot.textContent;
+const collapsed = card.shadowRoot.textContent;
 for (const expected of [
-  "Car Charger", "Гараж", "Ожидание", "1\u00a0424,44 kWh",
-  "13,66 kWh", "0,00 kW", "3,0 °C", "Зарядить сейчас", "6 A",
+  "Car Charger", "Гараж", "Ожидание", "Зарядить сейчас",
+  "0,00 kW", "6 A", "13,66 kWh", "1\u00a0424,44 kWh", "Настройки ›",
 ]) {
-  assert.ok(text.includes(expected), `отсутствует в рендере: ${expected}`);
+  assert.ok(collapsed.includes(expected), `отсутствует в свёрнутом виде: ${expected}`);
+}
+assert.equal(card.shadowRoot.querySelector(".settings").hidden, true, "настройки должны быть скрыты по умолчанию");
+assert.equal(card.shadowRoot.querySelector(".gauge-fill").getAttribute("stroke-dashoffset"), "100");
+
+// Питание доступно в свёрнутом виде
+card.shadowRoot.querySelector(".pwr").click();
+await new Promise((r) => setImmediate(r));
+assert.equal(calls.at(-1).service, "turn_on");
+
+// Раскрытие полных настроек
+card.shadowRoot.querySelector(".expand-btn").click();
+await card.updateComplete;
+assert.equal(card.shadowRoot.querySelector(".settings").hidden, false);
+const expanded = card.shadowRoot.textContent;
+for (const expected of ["Режим зарядки", "Ток зарядки", "3,0 °C", "Скачать диагностические данные"]) {
+  assert.ok(expanded.includes(expected), `отсутствует в настройках: ${expected}`);
 }
 
 // Ключевая проверка безопасности: 255 A из сырого DP не должны уйти на устройство
@@ -64,11 +80,6 @@ assert.deepEqual(calls.at(-1), {
   service: "set_value",
   data: { entity_id: "number.garazh_car_charger_charging_current", value: 16 },
 });
-
-// Выключатель и режим
-card.shadowRoot.querySelector(".switch-btn").click();
-await new Promise((r) => setImmediate(r));
-assert.equal(calls.at(-1).service, "turn_on");
 
 const mode = card.shadowRoot.querySelector("#charger-mode");
 mode.value = "charge_schedule";
@@ -87,6 +98,7 @@ assert.ok(editor.shadowRoot.querySelectorAll("ha-entity-picker").length >= 8);
 
 console.log(JSON.stringify({
   status: "ok",
-  rendered: text.replace(/\s+/g, " ").trim().slice(0, 220),
+  layout: "mushroom-эскиз-4 (Энергия-центр)",
+  collapsed_preview: collapsed.replace(/\s+/g, " ").trim().slice(0, 160),
   calls,
 }, null, 2));
