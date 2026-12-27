@@ -1,6 +1,6 @@
 {
   "name": "car-charger-card",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "description": "Lovelace card for Tuya 3.5KW EV Charger (Car Charger) in Home Assistant",
