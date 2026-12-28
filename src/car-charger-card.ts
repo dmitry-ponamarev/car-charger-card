@@ -276,10 +276,6 @@ export class CarChargerCard extends LitElement {
     const switchReady = isAvailable(switchState);
     const statusState = this._state(cfg.entities.status);
     const status = statusInfo(isAvailable(statusState) ? statusState?.state : undefined, cfg.labels.statuses);
-    const modeState = this._state(cfg.entities.mode);
-    const modeLabel = isAvailable(modeState)
-      ? cfg.labels.modes[modeState?.state ?? ""] ?? modeState?.state ?? "—"
-      : "—";
     const power = this._state(cfg.entities.power);
     const current = this._state(cfg.entities.current);
     const sessionEnergy = this._state(cfg.entities.session_energy);
@@ -327,10 +323,6 @@ export class CarChargerCard extends LitElement {
             </div>
           </div>
           <div class="gauge-info">
-            <div class="mode-chip">
-              <ha-icon icon="mdi:format-list-bulleted"></ha-icon>
-              <span>${modeLabel}</span>
-            </div>
             <div class="kv"><span>Ток</span><b>${formatWithUnit(current?.state, "A", 0)}</b></div>
             <div class="kv"><span>Сеанс</span><b>${formatWithUnit(sessionEnergy?.state, unitOf(sessionEnergy), cfg.energy_decimals)}</b></div>
             <div class="kv"><span>Всего</span><b>${formatWithUnit(totalEnergy?.state, unitOf(totalEnergy), cfg.energy_decimals)}</b></div>
@@ -446,24 +438,7 @@ export class CarChargerCard extends LitElement {
     .gauge-val small { font-size: 11px; font-weight: 400; color: var(--cc-muted); margin-left: 2px; }
     .gauge-info { flex: 1; min-width: 0; }
 
-    .mode-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      max-width: 100%;
-      padding: 5px 10px;
-      margin-bottom: 6px;
-      border-radius: 999px;
-      background: color-mix(in srgb, var(--cc-primary) 12%, transparent);
-      color: var(--cc-primary);
-      font-size: 12px;
-      font-weight: 600;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .mode-chip ha-icon { --mdc-icon-size: 15px; flex: 0 0 auto; }
-    .kv { justify-content: space-between; gap: 8px; font-size: 12px; padding: 2px 0; }
+    .kv { justify-content: space-between; gap: 8px; font-size: 12px; padding: 4px 0; }
     .kv span { color: var(--cc-muted); }
     .kv b { font-variant-numeric: tabular-nums; font-weight: 500; }
 

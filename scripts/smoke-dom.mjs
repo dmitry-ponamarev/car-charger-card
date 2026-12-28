@@ -45,11 +45,13 @@ await card.updateComplete;
 
 const collapsed = card.shadowRoot.textContent;
 for (const expected of [
-  "Car Charger", "Гараж", "Ожидание", "Зарядить сейчас",
+  "Car Charger", "Гараж", "Ожидание",
   "0,00 kW", "6 A", "13,66 kWh", "1\u00a0424,44 kWh", "Настройки ›",
 ]) {
   assert.ok(collapsed.includes(expected), `отсутствует в свёрнутом виде: ${expected}`);
 }
+assert.ok(!collapsed.includes("Зарядить сейчас"), "выбор режима не должен быть в свёрнутом виде");
+assert.equal(card.shadowRoot.querySelector(".mode-chip"), null);
 assert.equal(card.shadowRoot.querySelector(".settings").hidden, true, "настройки должны быть скрыты по умолчанию");
 assert.equal(card.shadowRoot.querySelector(".gauge-fill").getAttribute("stroke-dashoffset"), "100");
 
@@ -63,7 +65,7 @@ card.shadowRoot.querySelector(".expand-btn").click();
 await card.updateComplete;
 assert.equal(card.shadowRoot.querySelector(".settings").hidden, false);
 const expanded = card.shadowRoot.textContent;
-for (const expected of ["Режим зарядки", "Ток зарядки", "3,0 °C", "Скачать диагностические данные"]) {
+for (const expected of ["Режим зарядки", "Зарядить сейчас", "Ток зарядки", "3,0 °C", "Скачать диагностические данные"]) {
   assert.ok(expanded.includes(expected), `отсутствует в настройках: ${expected}`);
 }
 
